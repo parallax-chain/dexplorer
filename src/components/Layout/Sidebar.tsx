@@ -17,6 +17,9 @@ import {
 import { useSelector } from 'react-redux'
 import { RootState } from '@/store'
 
+// Get chain name from environment variable
+const CHAIN_NAME = import.meta.env.VITE_CHAIN_NAME || 'Parallax'
+
 const navigation = [
   { name: 'Home', href: '/', icon: FiHome },
   { name: 'Blocks', href: '/blocks', icon: FiBox },
@@ -30,7 +33,7 @@ const navigation = [
 const externalLinks = [
   {
     name: 'Github',
-    href: 'https://github.com/arifintahu/dexplorer',
+    href: 'https://github.com/parallax-chain/parallax',
     icon: FiGithub,
     isExternal: true,
   },
@@ -65,20 +68,20 @@ const Sidebar: React.FC<SidebarProps> = ({
         boxShadow: colors.shadow.sm,
       }}
     >
-      {/* Logo with improved styling */}
+      {/* Logo with Parallax branding */}
       <div className="flex h-16 shrink-0 items-center">
         <div className="flex items-center gap-3">
           <div
             className="w-8 h-8 rounded-lg flex items-center justify-center"
             style={{ backgroundColor: colors.primary }}
           >
-            <span className="text-white font-bold text-lg">D</span>
+            <span className="text-white font-bold text-lg">{CHAIN_NAME.charAt(0)}</span>
           </div>
           <h1
             className="text-xl font-bold tracking-tight"
             style={{ color: colors.text.primary }}
           >
-            Dexplorer
+            {CHAIN_NAME}
           </h1>
         </div>
       </div>

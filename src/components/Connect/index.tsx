@@ -1,6 +1,6 @@
 import React, { FormEvent, ChangeEvent, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
-import { FiZap, FiCheck, FiLoader } from 'react-icons/fi'
+import { FiCheck, FiLoader } from 'react-icons/fi'
 import { useTheme } from '@/theme/ThemeProvider'
 import { Button } from '@/components/ui/Button'
 import {
@@ -31,16 +31,9 @@ import { subscribeNewBlock, subscribeTx } from '@/rpc/subscribe'
 import { removeTrailingSlash } from '@/utils/helper'
 import { RootState } from '@/store'
 
-const chainList = [
-  {
-    name: 'Cosmos Hub',
-    rpc: 'https://rpc.cosmos.nodestake.org',
-  },
-  {
-    name: 'Osmosis',
-    rpc: 'https://rpc-osmosis.ecostake.com',
-  },
-]
+// Get config from environment variables
+const CHAIN_NAME = import.meta.env.VITE_CHAIN_NAME || 'Parallax'
+const RPC_URL = import.meta.env.VITE_RPC_URL || 'http://localhost:26657'
 
 export default function Connect() {
   const [address, setAddress] = useState('')
@@ -157,17 +150,11 @@ export default function Connect() {
     }
   }
 
-  const selectChain = (rpcAddress: string) => {
-    setAddress(rpcAddress)
-    connectClient(rpcAddress)
-  }
-
   React.useEffect(() => {
-    // Auto-reconnect if RPC address exists in localStorage
-    const savedRpcAddress = window.localStorage.getItem(LS_RPC_ADDRESS)
-    if (savedRpcAddress && state === 'initial') {
-      setAddress(savedRpcAddress)
-      connectClient(savedRpcAddress)
+    // Auto-connect using RPC URL from environment variable
+    if (state === 'initial' && RPC_URL) {
+      setAddress(RPC_URL)
+      connectClient(RPC_URL)
     }
   }, [])
 
@@ -182,73 +169,63 @@ export default function Connect() {
             className="text-4xl font-bold mb-4"
             style={{ color: colors.text.primary }}
           >
-            Connect to <span style={{ color: colors.primary }}>RPC</span>
+            <span style={{ color: colors.primary }}>{CHAIN_NAME}</span> Explorer
           </h1>
           <p className="mb-8" style={{ color: colors.text.secondary }}>
-            Connect to a Cosmos RPC endpoint to start exploring the blockchain.
+            {state === 'submitting' && 'Connecting to the blockchain...'}
+            {state === 'success' && 'Connected! Redirecting...'}
+            {state === 'initial' && error && 'Failed to connect. Retrying...'}
+            {state === 'initial' && !error && 'Initializing connection...'}
           </p>
         </div>
 
-        <form onSubmit={submitForm} className="space-y-4">
-          <div className="flex gap-2">
-            <input
-              type="url"
-              required
-              placeholder="https://rpc.cosmos.network:443"
-              value={address}
-              disabled={state !== 'initial'}
-              onChange={(e: ChangeEvent<HTMLInputElement>) =>
-                setAddress(e.target.value)
-              }
-              className="flex-1 px-4 py-3.5 rounded-xl disabled:opacity-50 transition-all duration-300 connect-input shadow-md focus:shadow-lg focus:scale-[1.02]"
-              style={{
-                backgroundColor: colors.surface,
-                border: `2px solid ${colors.border.primary}`,
-                color: colors.text.primary,
-                boxShadow: '0 4px 15px rgba(0, 0, 0, 0.1)',
-                outline: 'none',
-              }}
-            />
-            <Button
-              type={state === 'success' ? 'button' : 'submit'}
-              disabled={state !== 'initial'}
-              variant={state === 'success' ? 'success' : 'primary'}
-              size="lg"
-              loading={state === 'submitting'}
-            >
-              {state === 'success' && <FiCheck />}
-              {state === 'initial' && 'Connect'}
-              {state === 'submitting' && 'Connecting...'}
-              {state === 'success' && 'Connected'}
-            </Button>
-          </div>
-          {error && (
-            <p className="text-sm mt-2" style={{ color: colors.status.error }}>
-              Failed to connect. Please check the RPC address.
-            </p>
+        <div className="flex justify-center">
+          {state === 'submitting' && (
+            <FiLoader className="w-8 h-8 animate-spin" style={{ color: colors.primary }} />
           )}
-        </form>
-
-        <div className="text-center">
-          <p className="mb-4" style={{ color: colors.text.secondary }}>
-            Or select from popular chains:
-          </p>
-          <div className="flex flex-wrap justify-center gap-3">
-            {chainList.map((chain) => (
-              <Button
-                key={chain.name}
-                onClick={() => selectChain(chain.rpc)}
-                disabled={state !== 'initial'}
-                variant="secondary"
-                size="md"
-                title={chain.name}
-              >
-                <FiZap style={{ color: colors.primary }} />
-                <span className="text-sm font-medium">{chain.name}</span>
-              </Button>
-            ))}
-          </div>
+          {state === 'success' && (
+            <FiCheck className="w-8 h-8" style={{ color: colors.status.success }} />
+          )}
         </div>
+
+        {error && (
+          <div className="text-center space-y-4">
+            <p className="text-sm" style={{ color: colors.status.error }}>
+              Failed to connect to {RPC_URL}
+            </p>
+            <form onSubmit={submitForm} className="space-y-4">
+              <div className="flex gap-2">
+                <input
+                  type="url"
+                  required
+                  placeholder="https://rpc.example.com:26657"
+                  value={address}
+                  disabled={state !== 'initial'}
+                  onChange={(e: ChangeEvent<HTMLInputElement>) =>
+                    setAddress(e.target.value)
+                  }
+                  className="flex-1 px-4 py-3.5 rounded-xl disabled:opacity-50 transition-all duration-300 connect-input shadow-md focus:shadow-lg focus:scale-[1.02]"
+                  style={{
+                    backgroundColor: colors.surface,
+                    border: `2px solid ${colors.border.primary}`,
+                    color: colors.text.primary,
+                    boxShadow: '0 4px 15px rgba(0, 0, 0, 0.1)',
+                    outline: 'none',
+                  }}
+                />
+                <Button
+                  type="submit"
+                  disabled={state !== 'initial'}
+                  variant="primary"
+                  size="lg"
+                  loading={state === 'submitting'}
+                >
+                  Retry
+                </Button>
+              </div>
+            </form>
+          </div>
+        )}
       </div>
     </div>
   )
